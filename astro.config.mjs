@@ -1,6 +1,7 @@
 import { defineConfig } from 'astro/config';
 
-// Сайтаа интернэтэд гаргахдаа энд өөрийн хаягийг бичнэ (жишээ нь https://bodol.netlify.app)
+// Сайтын хаяг: https://itgel0225.github.io/bodol/
 export default defineConfig({
-  site: 'https://example.com',
+  site: 'https://itgel0225.github.io',
+  base: '/bodol',
 });

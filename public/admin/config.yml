@@ -1,11 +1,13 @@
 # Сайт дээрх "бичих" хэсгийн тохиргоо (Sveltia CMS)
 app_title: Бодлын дэвтэр — бичих
-logo_url: /favicon.svg
+logo_url: /bodol/favicon.svg
+site_url: https://itgel0225.github.io/bodol
 
 backend:
   name: github
   repo: Itgel0225/bodol
   branch: main
+  auth_methods: [token]   # GitHub-ийн токеноор нэвтэрнэ
   commit_messages:
     create: 'Шинэ нийтлэл: {{slug}}'
     update: 'Засвар: {{slug}}'
@@ -14,7 +16,7 @@ backend:
     deleteMedia: 'Зураг устгав: {{path}}'
 
 media_folder: public/images
-public_folder: /images
+public_folder: /bodol/images
 
 collections:
   - name: posts

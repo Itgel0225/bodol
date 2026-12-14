@@ -1,6 +1,7 @@
 ---
 import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
+import { url } from '../../url';
 import { getPosts, formatDate, readingMinutes, type Post } from '../../lib';
 
 export async function getStaticPaths() {
@@ -34,8 +35,8 @@ const minutes = readingMinutes(post.body);
   </article>
 
   <nav class="pager column" aria-label="Бусад нийтлэл">
-    {older ? <a href={`/posts/${older.id}/`}><span>Өмнөх</span>{older.data.title}</a> : <span />}
-    {newer && <a class="next" href={`/posts/${newer.id}/`}><span>Дараах</span>{newer.data.title}</a>}
+    {older ? <a href={url(`/posts/${older.id}/`)}><span>Өмнөх</span>{older.data.title}</a> : <span />}
+    {newer && <a class="next" href={url(`/posts/${newer.id}/`)}><span>Дараах</span>{newer.data.title}</a>}
   </nav>
 </Base>
 

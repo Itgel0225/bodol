@@ -2,6 +2,7 @@
 import Base from '../layouts/Base.astro';
 import { SITE } from '../site.config';
 import { getPosts, shortDate } from '../lib';
+import { url } from '../url';
 
 const posts = await getPosts();
 const years = [...new Set(posts.map((p) => p.data.date.getFullYear()))];
@@ -23,7 +24,7 @@ const years = [...new Set(posts.map((p) => p.data.date.getFullYear()))];
         {posts.filter((p) => p.data.date.getFullYear() === year).map((p) => (
           <li>
             <time class="margin-note" datetime={p.data.date.toISOString()}>{shortDate(p.data.date)}</time>
-            <a href={`/posts/${p.id}/`}>{p.data.title}</a>
+            <a href={url(`/posts/${p.id}/`)}>{p.data.title}</a>
             {p.data.draft && <span class="draft">ноорог</span>}
             {p.data.summary && <p>{p.data.summary}</p>}
           </li>

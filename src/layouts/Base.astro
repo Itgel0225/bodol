@@ -1,11 +1,12 @@
 ---
 import '../styles/global.css';
 import { SITE } from '../site.config';
+import { url, stripBase } from '../url';
 
 interface Props { title?: string; description?: string; }
 const { title, description = SITE.description } = Astro.props;
 const fullTitle = title ? `${title} — ${SITE.title}` : SITE.title;
-const path = Astro.url.pathname;
+const path = stripBase(Astro.url.pathname);
 ---
 <!doctype html>
 <html lang="mn">
@@ -16,23 +17,23 @@ const path = Astro.url.pathname;
     <meta name="description" content={description} />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="alternate" type="application/rss+xml" title={SITE.title} href="/rss.xml" />
+    <link rel="icon" href={url('/favicon.svg')} type="image/svg+xml" />
+    <link rel="alternate" type="application/rss+xml" title={SITE.title} href={url('/rss.xml')} />
   </head>
   <body>
     <div class="page">
       <header class="site-head column">
-        <a class="name" href="/">{SITE.title}</a>
+        <a class="name" href={url()}>{SITE.title}</a>
         <nav aria-label="Үндсэн цэс">
-          <a href="/" aria-current={path === '/' ? 'page' : undefined}>Нийтлэлүүд</a>
-          <a href="/about/" aria-current={path.startsWith('/about') ? 'page' : undefined}>Миний тухай</a>
+          <a href={url()} aria-current={path === '/' ? 'page' : undefined}>Нийтлэлүүд</a>
+          <a href={url('/about/')} aria-current={path.startsWith('/about') ? 'page' : undefined}>Миний тухай</a>
         </nav>
       </header>
       <main>
         <slot />
       </main>
       <footer class="site-foot column">
-        © {new Date().getFullYear()} {SITE.author} · <a href="/rss.xml">RSS</a>
+        © {new Date().getFullYear()} {SITE.author} · <a href={url('/rss.xml')}>RSS</a>
       </footer>
     </div>
   </body>
