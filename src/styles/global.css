@@ -1,0 +1,104 @@
+@import '@fontsource-variable/literata';
+@import '@fontsource-variable/golos-text';
+
+:root {
+  --paper: #eef0ec;
+  --ink: #1e2a3a;
+  --pen: #2f5da8;
+  --muted: #5f6975;
+  --rule: #c9cec6;
+  --serif: 'Literata Variable', Georgia, serif;
+  --sans: 'Golos Text Variable', system-ui, sans-serif;
+  --margin: 9rem; /* дэвтрийн захын зай: огноо энд байрлана */
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #18202b;
+    --ink: #dce3ea;
+    --pen: #8fb0e8;
+    --muted: #93a0ae;
+    --rule: #2e3a48;
+    color-scheme: dark;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 1.1875rem;
+  line-height: 1.7;
+  font-optical-sizing: auto;
+}
+
+/* Дэвтрийн хуудасны зах шиг босоо шугам — сайтын гол онцлог */
+.page {
+  position: relative;
+  min-height: 100vh;
+  padding: 0 1.5rem 5rem calc(var(--margin) + 2.5rem);
+}
+.page::before {
+  content: '';
+  position: absolute;
+  top: 0; bottom: 0;
+  left: calc(var(--margin) + 1rem);
+  width: 2px;
+  background: var(--pen);
+  opacity: .55;
+}
+
+.column { max-width: 38rem; }
+
+a { color: var(--pen); text-decoration-thickness: 1px; text-underline-offset: .2em; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 2px solid var(--pen); outline-offset: 3px; border-radius: 2px; }
+
+.site-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .5rem 2rem;
+  padding: 2rem 0 0;
+  font-family: var(--sans);
+  font-size: .95rem;
+}
+.site-head .name { color: var(--ink); text-decoration: none; font-weight: 600; }
+.site-head nav { display: flex; gap: 1.25rem; }
+.site-head nav a { color: var(--muted); text-decoration: none; }
+.site-head nav a:hover, .site-head nav a[aria-current='page'] { color: var(--pen); }
+
+/* Хуудасны зах руу гарч байрлах огноо */
+.margin-note {
+  position: absolute;
+  /* мөрийн эхлэлээс зүүн тийш, хуудасны зах руу гаргана */
+  left: calc(-1 * var(--margin) - 1rem);
+  width: calc(var(--margin) - 1.5rem);
+  text-align: right;
+  font-family: var(--sans);
+  font-size: .85rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.site-foot {
+  margin-top: 5rem;
+  font-family: var(--sans);
+  font-size: .875rem;
+  color: var(--muted);
+}
+
+@media (max-width: 720px) {
+  :root { --margin: 0rem; }
+  body { font-size: 1.0625rem; }
+  .page { padding-left: 1.75rem; padding-right: 1.25rem; }
+  .page::before { left: .75rem; }
+  .margin-note { position: static; width: auto; text-align: left; display: block; margin-bottom: .25rem; }
+}

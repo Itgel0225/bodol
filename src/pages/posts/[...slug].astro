@@ -1,0 +1,93 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { getPosts, formatDate, readingMinutes, type Post } from '../../lib';
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  return posts.map((post, i) => ({
+    params: { slug: post.id },
+    props: { post, newer: posts[i - 1], older: posts[i + 1] },
+  }));
+}
+
+interface Props { post: Post; newer?: Post; older?: Post; }
+const { post, newer, older } = Astro.props;
+const { Content } = await render(post);
+const minutes = readingMinutes(post.body);
+---
+<Base title={post.data.title} description={post.data.summary}>
+  <article>
+    <header class="post-head">
+      <div class="margin-note meta">
+        <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time><br />
+        {minutes} мин унших
+      </div>
+      <h1 class="column">{post.data.title}</h1>
+    </header>
+    <div class="prose column">
+      <Content />
+    </div>
+    {post.data.tags.length > 0 && (
+      <p class="tags column">Сэдэв: {post.data.tags.join(', ')}</p>
+    )}
+  </article>
+
+  <nav class="pager column" aria-label="Бусад нийтлэл">
+    {older ? <a href={`/posts/${older.id}/`}><span>Өмнөх</span>{older.data.title}</a> : <span />}
+    {newer && <a class="next" href={`/posts/${newer.id}/`}><span>Дараах</span>{newer.data.title}</a>}
+  </nav>
+</Base>
+
+<style>
+  .post-head { position: relative; padding: 5rem 0 1.5rem; }
+  .meta { top: 5.6rem; }
+  h1 {
+    margin: 0;
+    font-size: clamp(2.1rem, 5.5vw, 3.25rem);
+    font-weight: 350;
+    line-height: 1.12;
+    letter-spacing: -.015em;
+    font-variation-settings: 'opsz' 60;
+    text-wrap: balance;
+  }
+
+  .prose :global(p) { margin: 0 0 1.35em; }
+  .prose :global(h2) { font-size: 1.5rem; font-weight: 500; line-height: 1.3; margin: 2.2em 0 .6em; }
+  .prose :global(h3) { font-size: 1.2rem; font-weight: 600; margin: 1.8em 0 .5em; }
+  .prose :global(blockquote) {
+    margin: 1.8em 0;
+    padding: 0 0 0 1.25rem;
+    border-left: 2px solid var(--pen);
+    font-style: italic;
+    color: var(--muted);
+  }
+  .prose :global(img) { max-width: 100%; height: auto; border-radius: 4px; }
+  .prose :global(hr) { border: 0; text-align: center; margin: 2.5em 0; }
+  .prose :global(hr)::after { content: '* * *'; color: var(--muted); letter-spacing: .5em; }
+  .prose :global(code) { font-size: .88em; background: color-mix(in srgb, var(--rule) 45%, transparent); padding: .1em .3em; border-radius: 3px; }
+  .prose :global(pre) { overflow-x: auto; padding: 1rem; border-radius: 4px; font-size: .9rem; }
+  .prose :global(ul), .prose :global(ol) { padding-left: 1.3em; margin: 0 0 1.35em; }
+
+  .tags { font-family: var(--sans); font-size: .9rem; color: var(--muted); margin-top: 2.5rem; }
+
+  .pager {
+    display: flex;
+    justify-content: space-between;
+    gap: 2rem;
+    margin-top: 4rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--rule);
+    font-size: 1.05rem;
+    line-height: 1.35;
+  }
+  .pager a { text-decoration: none; max-width: 48%; }
+  .pager a:hover { text-decoration: underline; }
+  .pager span { display: block; font-family: var(--sans); font-size: .8rem; color: var(--muted); margin-bottom: .2rem; }
+  .pager .next { text-align: right; margin-left: auto; }
+
+  @media (max-width: 720px) {
+    .post-head { padding-top: 3rem; }
+    .meta { margin-bottom: .75rem; }
+  }
+</style>
