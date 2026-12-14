@@ -4,7 +4,7 @@ logo_url: /favicon.svg
 
 backend:
   name: github
-  repo: GITHUB_NEREE/bodol   # GitHub дээр репо үүсгэсний дараа энд бичнэ
+  repo: Itgel0225/bodol
   branch: main
   commit_messages:
     create: 'Шинэ нийтлэл: {{slug}}'
