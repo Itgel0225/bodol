@@ -1,0 +1,66 @@
+---
+import { postColor, colorIndex, shortDate, readingMinutes, type Post } from '../lib';
+import { url } from '../url';
+
+interface Props { post: Post; featured?: boolean; }
+const { post, featured = false } = Astro.props;
+const { title, summary, tags, cover, date, draft } = post.data;
+const src = cover && (cover.startsWith('http') ? cover : url(cover));
+---
+<a class:list={['card', postColor(post), { featured, 'has-cover': src }]} href={url(`/posts/${post.id}/`)} data-tags={tags.join('|')}>
+  {src && <img class="cover" src={src} alt="" loading="lazy" />}
+  <div class="body">
+    {(tags.length > 0 || draft) && (
+      <div class="chips">
+        {draft && <span class="tag-chip draft">Ноорог</span>}
+        {tags.map((t) => <span class={`tag-chip c${colorIndex(t)}`}>#{t}</span>)}
+      </div>
+    )}
+    <h2>{title}</h2>
+    {summary && <p>{summary}</p>}
+    <div class="meta">{shortDate(date)} · {readingMinutes(post.body)} мин унших</div>
+  </div>
+</a>
+
+<style>
+  .card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    background: var(--c);
+    color: var(--on);
+    border: 2px solid var(--line);
+    border-radius: 22px;
+    overflow: hidden;
+    text-decoration: none;
+    transition: transform .15s ease, box-shadow .15s ease;
+  }
+  .card:hover { transform: translate(-3px, -3px); box-shadow: 6px 6px 0 var(--line); }
+  .card.has-cover { background: #fff; color: var(--ink); }
+  .cover { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; border-bottom: 2px solid var(--line); }
+  .body { display: flex; flex-direction: column; gap: .7rem; padding: 1.4rem 1.5rem 1.5rem; flex: 1; }
+  .chips { display: flex; flex-wrap: wrap; gap: .35rem; }
+  .card:not(.has-cover) .tag-chip { background: color-mix(in srgb, var(--on) 16%, transparent); color: var(--on); }
+  .tag-chip.draft { background: var(--ink) !important; color: #fff !important; }
+  h2 {
+    margin: 0;
+    font-family: var(--display);
+    font-weight: 600;
+    font-size: 1.3rem;
+    line-height: 1.25;
+    letter-spacing: -.01em;
+    text-wrap: balance;
+  }
+  .card:not(.has-cover) h2 { font-size: 1.55rem; }
+  p { margin: 0; font-size: 1rem; line-height: 1.5; opacity: .85; }
+  .meta { margin-top: auto; padding-top: .5rem; font-size: .85rem; font-weight: 500; opacity: .75; }
+
+  .featured h2 { font-size: clamp(1.7rem, 3.2vw, 2.5rem); }
+  .featured p { font-size: 1.1rem; max-width: 36rem; }
+  @media (min-width: 760px) {
+    .featured { grid-column: span 2; }
+    .featured.has-cover { flex-direction: row; }
+    .featured.has-cover .cover { width: 55%; aspect-ratio: auto; border-bottom: 0; border-right: 2px solid var(--line); }
+    .featured .body { padding: 2rem; justify-content: flex-end; }
+  }
+</style>

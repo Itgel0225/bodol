@@ -1,0 +1,814 @@
+---
+// Сайт дээрээ шууд бичих хуудас. Нийтлэлүүдийг GitHub репо руу хадгална.
+import '../styles/global.css';
+import { url } from '../url';
+---
+<!doctype html>
+<html lang="mn">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <title>Бичих — Бодлын дэвтэр</title>
+    <link rel="icon" href={url('/favicon.svg')} type="image/svg+xml" />
+  </head>
+  <body>
+    <!-- 1. Нэвтрэх -->
+    <section id="login" class="screen" hidden>
+      <div class="login-card">
+        <span class="logo-mark big" aria-hidden="true">
+          <i style="background:var(--violet)"></i><i style="background:var(--yellow)"></i>
+          <i style="background:var(--pink)"></i><i style="background:var(--green)"></i>
+        </span>
+        <h1>Бичиж эхлэх</h1>
+        <p>GitHub-аас авсан нэвтрэх түлхүүрээ (<code>github_pat_…</code>) оруулна. Энэ төхөөрөмж таныг санаж үлдэнэ.</p>
+        <form id="login-form">
+          <label for="token">Нэвтрэх түлхүүр</label>
+          <input id="token" type="password" autocomplete="off" spellcheck="false" required />
+          <button class="btn primary" type="submit">Нэвтрэх</button>
+          <p id="login-error" class="error" role="alert"></p>
+        </form>
+        <p class="hint">Түлхүүр байхгүй бол <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub дээр үүсгэнэ</a>: зөвхөн <b>bodol</b> репо, <b>Contents: Read and write</b>.</p>
+      </div>
+    </section>
+
+    <!-- 2. Нийтлэлүүдийн жагсаалт -->
+    <section id="list" class="screen" hidden>
+      <header class="bar wrap">
+        <a class="logo" href={url()}>
+          <span class="logo-mark" aria-hidden="true">
+            <i style="background:var(--violet)"></i><i style="background:var(--yellow)"></i>
+            <i style="background:var(--pink)"></i><i style="background:var(--green)"></i>
+          </span>
+          Бодлын дэвтэр
+        </a>
+        <button id="logout" class="btn ghost small" type="button">Гарах</button>
+      </header>
+      <div class="wrap">
+        <button id="new-post" class="new-post" type="button">
+          <span class="plus" aria-hidden="true">+</span>
+          <span><b>Шинэ бодол бичих</b><br /><small>Толгойд юу эргэлдэж байна?</small></span>
+        </button>
+        <h2 class="list-title">Миний бичсэн</h2>
+        <p id="list-status" class="muted">Ачаалж байна…</p>
+        <div id="posts" class="posts"></div>
+      </div>
+    </section>
+
+    <!-- 3. Засварлагч -->
+    <section id="editor" class="screen" hidden>
+      <header class="bar editor-bar">
+        <button id="back" class="btn ghost small" type="button">← Буцах</button>
+        <span id="save-state" class="save-state" aria-live="polite"></span>
+        <div class="actions">
+          <button id="save-draft" class="btn small" type="button">Ноорог хадгалах</button>
+          <button id="publish" class="btn primary small" type="button">Нийтлэх</button>
+        </div>
+      </header>
+
+      <div class="sheet">
+        <div id="cover-box" class="cover-box">
+          <img id="cover-img" alt="" hidden />
+          <div class="cover-actions">
+            <label class="btn small ghost">
+              <span id="cover-label">Нүүр зураг нэмэх</span>
+              <input id="cover-input" type="file" accept="image/*" hidden />
+            </label>
+            <button id="cover-remove" class="btn small ghost" type="button" hidden>Зураг авах</button>
+          </div>
+        </div>
+
+        <textarea id="title" class="title-input" rows="1" placeholder="Гарчиг"></textarea>
+
+        <div class="meta-row">
+          <div class="tags" id="tags">
+            <input id="tag-input" placeholder="+ сэдэв нэмэх" enterkeyhint="done" />
+          </div>
+          <input id="date" type="date" class="date-input" aria-label="Огноо" />
+        </div>
+        <textarea id="summary" class="summary-input" rows="1" placeholder="Нэг өгүүлбэрээр товчлох (нүүр хуудсан дээрх картад харагдана)"></textarea>
+
+        <div class="toolbar" role="toolbar" aria-label="Бичвэрийн хэлбэр">
+          <div class="tabs">
+            <button class="tab active" data-mode="write" type="button">Бичих</button>
+            <button class="tab" data-mode="preview" type="button">Харах</button>
+          </div>
+          <div class="tools">
+            <button type="button" data-fmt="bold" title="Тод"><b>Т</b></button>
+            <button type="button" data-fmt="italic" title="Налуу"><i>Н</i></button>
+            <button type="button" data-fmt="h2" title="Дэд гарчиг">Г</button>
+            <button type="button" data-fmt="quote" title="Ишлэл">“ ”</button>
+            <button type="button" data-fmt="list" title="Жагсаалт">•</button>
+            <button type="button" data-fmt="link" title="Холбоос">🔗</button>
+            <label title="Зураг оруулах" class="tool-label">🖼<input id="img-input" type="file" accept="image/*" hidden /></label>
+          </div>
+        </div>
+        <textarea id="body" class="body-input" placeholder="Энд бичиж эхэл…"></textarea>
+        <div id="preview" class="preview" hidden></div>
+
+        <div class="danger">
+          <button id="delete" class="btn ghost small danger-btn" type="button" hidden>Энэ нийтлэлийг устгах</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="toast" class="toast" role="status" hidden></div>
+  </body>
+</html>
+
+<style is:global>
+  [hidden] { display: none !important; }
+  body { min-height: 100vh; }
+  .screen { min-height: 100vh; padding-bottom: 4rem; }
+  .muted { color: var(--muted); }
+  .error { color: #c0264b; font-weight: 500; min-height: 1.4em; margin: .5rem 0 0; }
+
+  .btn {
+    font: inherit;
+    font-weight: 600;
+    font-size: 1rem;
+    padding: .7rem 1.3rem;
+    border-radius: 999px;
+    border: 2px solid var(--line);
+    background: #fff;
+    color: var(--ink);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .btn:hover { background: var(--soft); }
+  .btn.primary { background: var(--violet); color: #fff; }
+  .btn.primary:hover { background: #6847f0; }
+  .btn.ghost { border-color: transparent; background: transparent; }
+  .btn.ghost:hover { background: var(--soft); }
+  .btn.small { font-size: .9rem; padding: .45rem .95rem; }
+  .btn:disabled { opacity: .5; cursor: wait; }
+
+  .logo-mark.big { grid-template-columns: repeat(2, 18px); gap: 5px; }
+  .logo-mark.big i { width: 18px; height: 18px; border-radius: 6px; }
+
+  /* Нэвтрэх */
+  #login { display: grid; place-items: center; padding: 1.25rem; }
+  .login-card {
+    width: min(28rem, 100%);
+    background: #fff;
+    border: 2px solid var(--line);
+    border-radius: 28px;
+    padding: 2.25rem;
+    box-shadow: 8px 8px 0 var(--yellow);
+  }
+  .login-card h1 { font-family: var(--display); font-weight: 800; font-size: 2rem; margin: 1.25rem 0 .5rem; letter-spacing: -.02em; }
+  .login-card p { margin: 0 0 1.25rem; color: var(--muted); font-size: 1rem; }
+  .login-card label { display: block; font-weight: 600; font-size: .9rem; margin-bottom: .35rem; }
+  .login-card input {
+    width: 100%; font: inherit; padding: .75rem 1rem; border: 2px solid var(--line);
+    border-radius: 14px; margin-bottom: 1rem; background: var(--bg);
+  }
+  .login-card .btn { width: 100%; justify-content: center; }
+  .hint { font-size: .88rem !important; margin-top: 1rem !important; }
+  .hint a { color: var(--blue); }
+
+  /* Жагсаалт */
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: 1.25rem 0; }
+  .new-post {
+    width: 100%;
+    display: flex; align-items: center; gap: 1.25rem;
+    text-align: left;
+    font: inherit;
+    background: var(--violet); color: #fff;
+    border: 2px solid var(--line);
+    border-radius: 24px;
+    padding: 1.5rem 1.75rem;
+    cursor: pointer;
+    margin-top: 1rem;
+    transition: transform .15s ease, box-shadow .15s ease;
+  }
+  .new-post:hover { transform: translate(-3px, -3px); box-shadow: 6px 6px 0 var(--line); }
+  .new-post b { font-family: var(--display); font-size: 1.5rem; font-weight: 700; }
+  .new-post small { font-size: 1rem; opacity: .85; }
+  .plus {
+    flex: none; display: grid; place-items: center;
+    width: 3.5rem; height: 3.5rem; border-radius: 50%;
+    background: var(--yellow); color: var(--ink);
+    border: 2px solid var(--line);
+    font-family: var(--display); font-size: 2rem; font-weight: 700; line-height: 1;
+  }
+  .list-title { font-family: var(--display); font-size: 1.3rem; font-weight: 700; margin: 3rem 0 1rem; }
+  .posts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 1rem; }
+  .post-item {
+    font: inherit; text-align: left; cursor: pointer;
+    display: flex; flex-direction: column; gap: .5rem;
+    background: var(--c); color: var(--on);
+    border: 2px solid var(--line); border-radius: 20px;
+    padding: 1.25rem 1.35rem;
+    min-height: 9rem;
+    transition: transform .15s ease, box-shadow .15s ease;
+  }
+  .post-item:hover { transform: translate(-3px, -3px); box-shadow: 6px 6px 0 var(--line); }
+  .post-item strong { font-family: var(--display); font-weight: 600; font-size: 1.15rem; line-height: 1.3; }
+  .post-item .when { margin-top: auto; font-size: .85rem; opacity: .8; font-weight: 500; }
+  .badge { align-self: flex-start; font-size: .75rem; font-weight: 700; padding: .15rem .6rem; border-radius: 999px; background: var(--ink); color: #fff; }
+  .badge.live { background: #fff; color: var(--ink); border: 1.5px solid var(--line); }
+
+  /* Засварлагч */
+  .editor-bar {
+    position: sticky; top: 0; z-index: 5;
+    padding: .75rem max(1rem, env(safe-area-inset-left));
+    background: color-mix(in srgb, var(--bg) 92%, transparent);
+    backdrop-filter: blur(8px);
+    border-bottom: 2px solid var(--line);
+  }
+  .actions { display: flex; gap: .5rem; }
+  .save-state { font-size: .85rem; color: var(--muted); flex: 1; text-align: center; }
+  .sheet { width: min(44rem, 100% - 2rem); margin: 1.5rem auto 0; }
+
+  .cover-box { margin-bottom: 1rem; }
+  .cover-box img { width: 100%; max-height: 22rem; object-fit: cover; border: 2px solid var(--line); border-radius: 20px; margin-bottom: .5rem; }
+  .cover-actions { display: flex; gap: .25rem; }
+  .cover-actions label { cursor: pointer; color: var(--muted); }
+
+  textarea, input { font-family: var(--text); }
+  .title-input, .summary-input, .body-input {
+    width: 100%; border: 0; background: transparent; color: var(--ink); resize: none; outline: none; padding: 0;
+  }
+  .title-input { font-family: var(--display); font-weight: 700; font-size: clamp(1.9rem, 6vw, 2.8rem); line-height: 1.15; letter-spacing: -.02em; overflow: hidden; }
+  .title-input::placeholder, .summary-input::placeholder, .body-input::placeholder { color: #a8a4b5; }
+  .meta-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin: 1rem 0 .75rem; }
+  .tags { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; flex: 1; }
+  .tags .tag-chip { display: inline-flex; align-items: center; gap: .35rem; font-size: .9rem; padding: .3rem .5rem .3rem .8rem; border: 1.5px solid var(--line); }
+  .tags .tag-chip button { all: unset; cursor: pointer; font-weight: 700; padding: 0 .25rem; opacity: .7; }
+  .tags .tag-chip button:hover { opacity: 1; }
+  #tag-input { font: inherit; font-size: .95rem; border: 0; background: transparent; outline: none; min-width: 9rem; padding: .3rem 0; }
+  .date-input { font: inherit; font-size: .9rem; border: 1.5px solid var(--soft); border-radius: 10px; padding: .3rem .6rem; background: #fff; color: var(--muted); }
+  .summary-input { font-size: 1.1rem; color: var(--muted); line-height: 1.5; overflow: hidden; padding-bottom: 1rem; border-bottom: 2px dashed var(--soft); }
+
+  .toolbar {
+    position: sticky; top: 4.1rem; z-index: 4;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem;
+    margin: 1rem 0; padding: .4rem;
+    background: #fff; border: 2px solid var(--line); border-radius: 16px;
+  }
+  .tabs { display: flex; gap: .25rem; }
+  .tab { font: inherit; font-size: .9rem; font-weight: 600; border: 0; border-radius: 10px; padding: .4rem .85rem; background: transparent; cursor: pointer; color: var(--muted); }
+  .tab.active { background: var(--ink); color: #fff; }
+  .tools { display: flex; gap: .15rem; }
+  .tools button, .tool-label {
+    font: inherit; font-size: 1rem; min-width: 2.3rem; height: 2.3rem; display: grid; place-items: center;
+    border: 0; border-radius: 10px; background: transparent; cursor: pointer; color: var(--ink);
+  }
+  .tools button:hover, .tool-label:hover { background: var(--soft); }
+  .tools.off { opacity: .3; pointer-events: none; }
+
+  .body-input { font-size: 1.2rem; line-height: 1.75; min-height: 50vh; overflow: hidden; }
+  .preview { font-size: 1.2rem; line-height: 1.75; min-height: 50vh; }
+  .preview p { margin: 0 0 1.3em; }
+  .preview h2 { font-family: var(--display); font-size: 1.5rem; font-weight: 600; }
+  .preview blockquote { margin: 1.5em 0; padding: 1rem 1.25rem; background: #fff; border: 2px solid var(--line); border-left-width: 8px; border-radius: 14px; }
+  .preview img { border-radius: 16px; border: 2px solid var(--line); }
+  .preview a { color: var(--blue); }
+
+  .danger { margin-top: 4rem; padding-top: 1rem; border-top: 2px dashed var(--soft); }
+  .danger-btn { color: #c0264b; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: max(1.5rem, env(safe-area-inset-bottom)); transform: translateX(-50%);
+    z-index: 20; max-width: calc(100% - 2rem);
+    background: var(--ink); color: #fff; padding: .9rem 1.25rem; border-radius: 16px;
+    font-weight: 500; box-shadow: 5px 5px 0 var(--yellow);
+  }
+  .toast a { color: var(--yellow); }
+  .toast.bad { box-shadow: 5px 5px 0 var(--pink); }
+
+  @media (max-width: 600px) {
+    .editor-bar { flex-wrap: wrap; }
+    .save-state { order: 3; flex-basis: 100%; text-align: left; }
+    .toolbar { top: 6.2rem; }
+    .new-post b { font-size: 1.2rem; }
+  }
+</style>
+
+<script>
+  import { marked } from 'marked';
+  import YAML from 'yaml';
+
+  // ---------- Тохиргоо ----------
+  const REPO = 'Itgel0225/bodol';
+  const BRANCH = 'main';
+  const POSTS_DIR = 'src/content/posts';
+  const IMAGES_DIR = 'public/images';
+  const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
+  const TOKEN_KEY = 'bodol-token';
+  const LOCAL_KEY = (path: string) => `bodol-local:${path}`;
+
+  type Post = {
+    path: string | null; // null = шинэ, хадгалаагүй
+    sha: string | null;
+    title: string;
+    date: string;
+    summary: string;
+    cover: string;
+    tags: string[];
+    draft: boolean;
+    body: string;
+  };
+
+  const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+  let token = localStorage.getItem(TOKEN_KEY) ?? '';
+  let current: Post | null = null;
+  let dirty = false;
+
+  // ---------- Туслах ----------
+  function show(id: 'login' | 'list' | 'editor') {
+    for (const s of ['login', 'list', 'editor']) $(s).hidden = s !== id;
+    window.scrollTo(0, 0);
+  }
+
+  let toastTimer = 0;
+  function toast(html: string, bad = false, ms = 4500) {
+    const t = $('toast');
+    t.innerHTML = html;
+    t.classList.toggle('bad', bad);
+    t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => (t.hidden = true), ms);
+  }
+
+  function colorIndex(key: string) {
+    let h = 0;
+    for (const ch of key) h = (h * 31 + ch.codePointAt(0)!) >>> 0;
+    return h % 6;
+  }
+
+  function today() {
+    const d = new Date();
+    const p = (n: number) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  }
+
+  function toBase64(bytes: Uint8Array) {
+    let s = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return btoa(s);
+  }
+  const utf8ToBase64 = (text: string) => toBase64(new TextEncoder().encode(text));
+  const base64ToUtf8 = (b64: string) =>
+    new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s/g, '')), (c) => c.charCodeAt(0)));
+
+  const MAP: Record<string, string> = {
+    а:'a',б:'b',в:'v',г:'g',д:'d',е:'ye',ё:'yo',ж:'j',з:'z',и:'i',й:'i',к:'k',л:'l',м:'m',
+    н:'n',о:'o',ө:'u',п:'p',р:'r',с:'s',т:'t',у:'u',ү:'u',ф:'f',х:'kh',ц:'ts',ч:'ch',ш:'sh',
+    щ:'sh',ъ:'',ы:'y',ь:'',э:'e',ю:'yu',я:'ya',
+  };
+  function slugify(title: string) {
+    return [...title.toLowerCase()].map((c) => MAP[c] ?? c).join('')
+      .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || `bodol-${Date.now()}`;
+  }
+
+  // Сайт дээрх хаяг: Astro файлын нэрээс ингэж үүсгэдэг
+  function siteUrlFor(path: string) {
+    const name = path.split('/').pop()!.replace(/\.md$/, '');
+    const id = name.toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s/g, '-');
+    return `${BASE}/posts/${id}/`;
+  }
+
+  // ---------- GitHub ----------
+  async function gh(path: string, init: RequestInit = {}) {
+    const res = await fetch(`https://api.github.com/repos/${REPO}${path ? '/' + path : ''}`, {
+      ...init,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28',
+        ...(init.headers ?? {}),
+      },
+    });
+    if (res.status === 401) throw new Error('auth');
+    if (!res.ok) throw new Error(`${res.status}: ${(await res.text()).slice(0, 200)}`);
+    return res.status === 204 ? null : res.json();
+  }
+  const encPath = (p: string) => p.split('/').map(encodeURIComponent).join('/');
+
+  async function putFile(path: string, base64: string, message: string, sha?: string | null) {
+    return gh(`contents/${encPath(path)}`, {
+      method: 'PUT',
+      body: JSON.stringify({ message, content: base64, branch: BRANCH, ...(sha ? { sha } : {}) }),
+    });
+  }
+
+  // ---------- Markdown файл ↔ Post ----------
+  function parse(path: string, sha: string, text: string): Post {
+    const m = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
+    const fm = (m ? YAML.parse(m[1]) : {}) ?? {};
+    const tags = Array.isArray(fm.tags) ? fm.tags.map(String) : fm.tags ? [String(fm.tags)] : [];
+    return {
+      path, sha,
+      title: String(fm.title ?? ''),
+      date: fm.date instanceof Date ? fm.date.toISOString().slice(0, 10) : String(fm.date ?? today()).slice(0, 10),
+      summary: String(fm.summary ?? ''),
+      cover: String(fm.cover ?? ''),
+      tags,
+      draft: fm.draft === true,
+      body: (m ? m[2] : text).replace(/^\n+/, ''),
+    };
+  }
+
+  // Мөрийн эхэнд санамсаргүй орсон зай кодын блок болж харагддаг тул арилгана
+  function tidyBody(body: string) {
+    return body.split('\n').map((l) => (/^\s+([-*+]|\d+\.)\s/.test(l) ? l : l.replace(/^[ \t]+(?=\S)/, ''))).join('\n').trim() + '\n';
+  }
+
+  function serialize(p: Post) {
+    const fm: Record<string, unknown> = { title: p.title.trim(), date: p.date };
+    if (p.summary.trim()) fm.summary = p.summary.trim();
+    if (p.cover) fm.cover = p.cover;
+    fm.tags = p.tags;
+    fm.draft = p.draft;
+    return `---\n${YAML.stringify(fm)}---\n\n${tidyBody(p.body)}`;
+  }
+
+  // ---------- Нэвтрэх ----------
+  $('login-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = $('login-form').querySelector('button')!;
+    btn.disabled = true;
+    $('login-error').textContent = '';
+    token = $<HTMLInputElement>('token').value.trim();
+    try {
+      const repo = await gh('');
+      if (!repo.permissions?.push) throw new Error('perm');
+      localStorage.setItem(TOKEN_KEY, token);
+      $<HTMLInputElement>('token').value = '';
+      openList();
+    } catch (err) {
+      token = '';
+      $('login-error').textContent = (err as Error).message === 'perm'
+        ? 'Түлхүүр зөв, гэхдээ бичих эрхгүй байна. Contents-ийг "Read and write" болгоно уу.'
+        : 'Түлхүүр буруу эсвэл хугацаа нь дууссан байна. Дахин шалгаад оруулна уу.';
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $('logout').addEventListener('click', () => {
+    localStorage.removeItem(TOKEN_KEY);
+    token = '';
+    show('login');
+  });
+
+  function handleError(err: unknown) {
+    if ((err as Error).message === 'auth') {
+      localStorage.removeItem(TOKEN_KEY);
+      token = '';
+      show('login');
+      $('login-error').textContent = 'Түлхүүрийн хугацаа дууссан байна. Шинийг оруулна уу.';
+      return;
+    }
+    console.error(err);
+    toast('Алдаа гарлаа. Интернэт холболтоо шалгаад дахин оролдоно уу.', true);
+  }
+
+  // ---------- Жагсаалт ----------
+  async function openList() {
+    show('list');
+    const status = $('list-status');
+    const grid = $('posts');
+    status.textContent = 'Ачаалж байна…';
+    status.hidden = false;
+    grid.innerHTML = '';
+    try {
+      const files = (await gh(`contents/${POSTS_DIR}?ref=${BRANCH}`).catch((e) => {
+        if (String(e.message).startsWith('404')) return [];
+        throw e;
+      })) as { name: string; path: string; sha: string }[];
+      const md = files.filter((f) => f.name.endsWith('.md'));
+      const posts = await Promise.all(md.map(async (f) => {
+        const blob = await gh(`git/blobs/${f.sha}`);
+        return parse(f.path, f.sha, base64ToUtf8(blob.content));
+      }));
+      posts.sort((a, b) => b.date.localeCompare(a.date));
+      status.hidden = posts.length > 0;
+      status.textContent = 'Одоогоор нийтлэл алга. Дээрх товчийг дараад эхний бодлоо бичээрэй.';
+      for (const p of posts) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `post-item c${colorIndex(p.tags[0] ?? p.path!)}`;
+        const badge = document.createElement('span');
+        badge.className = p.draft ? 'badge' : 'badge live';
+        badge.textContent = p.draft ? 'Ноорог' : 'Нийтлэгдсэн';
+        const t = document.createElement('strong');
+        t.textContent = p.title || 'Гарчиггүй';
+        const w = document.createElement('span');
+        w.className = 'when';
+        w.textContent = p.date;
+        b.append(badge, t, w);
+        b.addEventListener('click', () => openEditor(p));
+        grid.append(b);
+      }
+    } catch (err) {
+      handleError(err);
+      status.textContent = 'Нийтлэлүүдийг ачаалж чадсангүй.';
+    }
+  }
+
+  $('new-post').addEventListener('click', () =>
+    openEditor({ path: null, sha: null, title: '', date: today(), summary: '', cover: '', tags: [], draft: true, body: '' }));
+
+  // ---------- Засварлагч ----------
+  const title = $<HTMLTextAreaElement>('title');
+  const summary = $<HTMLTextAreaElement>('summary');
+  const body = $<HTMLTextAreaElement>('body');
+  const date = $<HTMLInputElement>('date');
+
+  function grow(el: HTMLTextAreaElement) {
+    el.style.height = 'auto';
+    el.style.height = el.scrollHeight + 'px';
+  }
+
+  function renderTags() {
+    const wrap = $('tags');
+    wrap.querySelectorAll('.tag-chip').forEach((n) => n.remove());
+    const input = $('tag-input');
+    for (const tag of current!.tags) {
+      const chip = document.createElement('span');
+      chip.className = `tag-chip c${colorIndex(tag)}`;
+      chip.textContent = '#' + tag;
+      const x = document.createElement('button');
+      x.type = 'button';
+      x.textContent = '×';
+      x.setAttribute('aria-label', `${tag} сэдвийг хасах`);
+      x.addEventListener('click', () => {
+        current!.tags = current!.tags.filter((t) => t !== tag);
+        renderTags();
+        markDirty();
+      });
+      chip.append(x);
+      wrap.insertBefore(chip, input);
+    }
+  }
+
+  function renderCover() {
+    const img = $<HTMLImageElement>('cover-img');
+    const c = current!.cover;
+    img.hidden = !c;
+    if (c) img.src = c.startsWith('http') || c.startsWith('data:') ? c : BASE + c;
+    $('cover-remove').hidden = !c;
+    $('cover-label').textContent = c ? 'Зураг солих' : 'Нүүр зураг нэмэх';
+  }
+
+  function renderButtons() {
+    const live = current!.path && !current!.draft;
+    $('save-draft').textContent = live ? 'Ноорог болгох' : 'Ноорог хадгалах';
+    $('publish').textContent = live ? 'Шинэчлэх' : 'Нийтлэх';
+    $('delete').hidden = !current!.path;
+  }
+
+  function setState(text: string) { $('save-state').textContent = text; }
+
+  function collect() {
+    current!.title = title.value;
+    current!.summary = summary.value;
+    current!.body = body.value;
+    current!.date = date.value || today();
+  }
+
+  let localTimer = 0;
+  function markDirty() {
+    dirty = true;
+    setState('Хадгалаагүй өөрчлөлт байна');
+    clearTimeout(localTimer);
+    // Интернэт тасарсан ч алдагдахгүйн тулд төхөөрөмж дээрээ түр хадгална
+    localTimer = window.setTimeout(() => {
+      collect();
+      localStorage.setItem(LOCAL_KEY(current!.path ?? 'new'), JSON.stringify({ ...current, savedAt: Date.now() }));
+    }, 600);
+  }
+
+  function openEditor(p: Post) {
+    const local = localStorage.getItem(LOCAL_KEY(p.path ?? 'new'));
+    if (local) {
+      const saved = JSON.parse(local);
+      const sameBase = saved.sha === p.sha;
+      if (sameBase && confirm('Энэ нийтлэлд хадгалаагүй үлдсэн бичвэр байна. Сэргээх үү?')) {
+        p = { ...p, ...saved, path: p.path, sha: p.sha };
+      } else {
+        localStorage.removeItem(LOCAL_KEY(p.path ?? 'new'));
+      }
+    }
+    current = { ...p, tags: [...p.tags] };
+    dirty = false;
+    title.value = current.title;
+    summary.value = current.summary;
+    body.value = current.body ? tidyBody(current.body) : '';
+    date.value = current.date;
+    renderTags();
+    renderCover();
+    renderButtons();
+    setMode('write');
+    setState(current.path ? (current.draft ? 'Ноорог' : 'Сайт дээр нийтлэгдсэн') : 'Шинэ бодол');
+    show('editor');
+    requestAnimationFrame(() => {
+      [title, summary, body].forEach(grow);
+      (current!.title ? body : title).focus();
+    });
+  }
+
+  [title, summary, body].forEach((el) => el.addEventListener('input', () => { grow(el); markDirty(); }));
+  date.addEventListener('change', markDirty);
+  title.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); body.focus(); } });
+  summary.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); body.focus(); } });
+
+  const tagInput = $<HTMLInputElement>('tag-input');
+  function addTag() {
+    const v = tagInput.value.replace(/^#/, '').replace(/,/g, ' ').trim();
+    if (v && !current!.tags.includes(v)) { current!.tags.push(v); renderTags(); markDirty(); }
+    tagInput.value = '';
+  }
+  tagInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addTag(); }
+    if (e.key === 'Backspace' && !tagInput.value && current!.tags.length) {
+      current!.tags.pop(); renderTags(); markDirty();
+    }
+  });
+  tagInput.addEventListener('blur', addTag);
+
+  $('back').addEventListener('click', () => {
+    if (dirty && !confirm('Хадгалаагүй өөрчлөлт байна. Энэ төхөөрөмж дээр түр хадгалагдсан тул дараа сэргээж болно. Гарах уу?')) return;
+    openList();
+  });
+
+  window.addEventListener('beforeunload', (e) => { if (dirty && !$('editor').hidden) e.preventDefault(); });
+
+  // ---------- Хэлбэржүүлэх товчнууд ----------
+  function wrapSel(before: string, after = before, placeholder = '') {
+    const s = body.selectionStart, e = body.selectionEnd;
+    const sel = body.value.slice(s, e) || placeholder;
+    body.setRangeText(before + sel + after, s, e, 'end');
+    body.setSelectionRange(s + before.length, s + before.length + sel.length);
+    body.focus();
+    grow(body); markDirty();
+  }
+  function prefixLines(prefix: string) {
+    const s = body.selectionStart, e = body.selectionEnd;
+    const start = body.value.lastIndexOf('\n', s - 1) + 1;
+    const chunk = body.value.slice(start, e) || '';
+    const out = chunk.split('\n').map((l) => prefix + l).join('\n');
+    body.setRangeText(out, start, e, 'end');
+    body.focus();
+    grow(body); markDirty();
+  }
+  document.querySelectorAll<HTMLButtonElement>('[data-fmt]').forEach((b) => b.addEventListener('click', () => {
+    switch (b.dataset.fmt) {
+      case 'bold': return wrapSel('**', '**', 'тод үг');
+      case 'italic': return wrapSel('*', '*', 'налуу үг');
+      case 'h2': return prefixLines('## ');
+      case 'quote': return prefixLines('> ');
+      case 'list': return prefixLines('- ');
+      case 'link': {
+        const href = prompt('Холбоосын хаяг (https://…)');
+        if (href) wrapSel('[', `](${href})`, 'холбоос');
+      }
+    }
+  }));
+
+  // ---------- Бичих / Харах ----------
+  function setMode(mode: 'write' | 'preview') {
+    document.querySelectorAll<HTMLButtonElement>('.tab').forEach((t) => t.classList.toggle('active', t.dataset.mode === mode));
+    const preview = mode === 'preview';
+    body.hidden = preview;
+    $('preview').hidden = !preview;
+    document.querySelector('.tools')!.classList.toggle('off', preview);
+    if (preview) {
+      const html = marked.parse(tidyBody(body.value), { async: false }) as string;
+      $('preview').innerHTML = html.replace(/src="\/images\//g, `src="${BASE}/images/`) ||
+        '<p class="muted">Одоохондоо бичвэр алга.</p>';
+    }
+  }
+  document.querySelectorAll<HTMLButtonElement>('.tab').forEach((t) =>
+    t.addEventListener('click', () => setMode(t.dataset.mode as 'write' | 'preview')));
+
+  // ---------- Зураг ----------
+  async function shrink(file: File): Promise<{ b64: string; ext: string }> {
+    if (file.type === 'image/gif' || file.type === 'image/svg+xml') {
+      return { b64: toBase64(new Uint8Array(await file.arrayBuffer())), ext: file.name.split('.').pop() || 'gif' };
+    }
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bmp.width * scale);
+    canvas.height = Math.round(bmp.height * scale);
+    canvas.getContext('2d')!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    const blob: Blob = await new Promise((r) => canvas.toBlob((b) => r(b!), 'image/jpeg', 0.85));
+    return { b64: toBase64(new Uint8Array(await blob.arrayBuffer())), ext: 'jpg' };
+  }
+
+  async function uploadImage(file: File): Promise<string> {
+    toast('Зураг илгээж байна…', false, 60000);
+    const { b64, ext } = await shrink(file);
+    const name = `${Date.now()}-${slugify(file.name.replace(/\.[^.]+$/, '')).slice(0, 30)}.${ext}`;
+    await putFile(`${IMAGES_DIR}/${name}`, b64, `Зураг: ${name}`);
+    toast('Зураг орлоо.');
+    return `/images/${name}`;
+  }
+
+  $<HTMLInputElement>('cover-input').addEventListener('change', async (e) => {
+    const input = e.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    try {
+      current!.cover = await uploadImage(file);
+      renderCover();
+      markDirty();
+    } catch (err) { handleError(err); }
+  });
+  $('cover-remove').addEventListener('click', () => { current!.cover = ''; renderCover(); markDirty(); });
+
+  $<HTMLInputElement>('img-input').addEventListener('change', async (e) => {
+    const input = e.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    try {
+      const path = await uploadImage(file);
+      const pos = body.selectionStart;
+      body.setRangeText(`\n\n![](${BASE}${path})\n\n`, pos, pos, 'end');
+      grow(body); markDirty();
+    } catch (err) { handleError(err); }
+  });
+
+  // ---------- Хадгалах ----------
+  async function save(draft: boolean) {
+    collect();
+    if (!current!.title.trim()) {
+      toast('Эхлээд гарчиг бичнэ үү.', true);
+      title.focus();
+      return;
+    }
+    const btns = [$<HTMLButtonElement>('save-draft'), $<HTMLButtonElement>('publish')];
+    btns.forEach((b) => (b.disabled = true));
+    setState('Хадгалж байна…');
+    try {
+      const isNew = !current!.path;
+      let path = current!.path;
+      if (!path) {
+        const slug = slugify(current!.title);
+        path = `${POSTS_DIR}/${slug}.md`;
+        // ижил нэртэй файл байвал дугаар нэмнэ
+        for (let i = 2; await gh(`contents/${encPath(path)}?ref=${BRANCH}`).then(() => true, () => false); i++) {
+          path = `${POSTS_DIR}/${slug}-${i}.md`;
+        }
+      }
+      const next = { ...current!, draft };
+      const verb = isNew ? 'Шинэ нийтлэл' : draft ? 'Ноорог' : 'Засвар';
+      const res = await putFile(path, utf8ToBase64(serialize(next)), `${verb}: ${next.title.trim()}`, current!.sha);
+      localStorage.removeItem(LOCAL_KEY(current!.path ?? 'new'));
+      current = { ...next, path, sha: res.content.sha };
+      dirty = false;
+      renderButtons();
+      if (draft) {
+        setState('Ноорог хадгалагдлаа');
+        toast('Ноорог хадгалагдлаа. Зөвхөн танд харагдана.');
+      } else {
+        setState('Нийтлэгдсэн');
+        toast(`Нийтэллээ! 1–2 минутын дараа <a href="${siteUrlFor(path)}" target="_blank" rel="noopener">сайт дээр</a> гарна.`, false, 8000);
+      }
+    } catch (err) {
+      const msg = (err as Error).message;
+      if (msg.startsWith('409') || msg.startsWith('422')) {
+        toast('Энэ нийтлэл өөр газраас засагдсан байна. Буцаад дахин нээнэ үү. Таны бичвэр энэ төхөөрөмж дээр хадгалагдсан.', true, 8000);
+        setState('Хадгалж чадсангүй');
+      } else {
+        handleError(err);
+        setState('Хадгалж чадсангүй. Бичвэр энэ төхөөрөмж дээр хадгалагдсан.');
+      }
+    } finally {
+      btns.forEach((b) => (b.disabled = false));
+    }
+  }
+
+  $('save-draft').addEventListener('click', () => save(true));
+  $('publish').addEventListener('click', () => save(false));
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === 's' && !$('editor').hidden) { e.preventDefault(); save(current!.draft); }
+  });
+
+  $('delete').addEventListener('click', async () => {
+    if (!current?.path || !confirm(`"${current.title}" нийтлэлийг устгах уу? Сайтаас бүр мөсөн арилна.`)) return;
+    try {
+      await gh(`contents/${encPath(current.path)}`, {
+        method: 'DELETE',
+        body: JSON.stringify({ message: `Устгав: ${current.title}`, sha: current.sha, branch: BRANCH }),
+      });
+      localStorage.removeItem(LOCAL_KEY(current.path));
+      dirty = false;
+      toast('Устгагдлаа.');
+      openList();
+    } catch (err) { handleError(err); }
+  });
+
+  // ---------- Эхлэх ----------
+  if (token) openList(); else show('login');
+</script>

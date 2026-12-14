@@ -21,20 +21,25 @@ const path = stripBase(Astro.url.pathname);
     <link rel="alternate" type="application/rss+xml" title={SITE.title} href={url('/rss.xml')} />
   </head>
   <body>
-    <div class="page">
-      <header class="site-head column">
-        <a class="name" href={url()}>{SITE.title}</a>
-        <nav aria-label="Үндсэн цэс">
-          <a href={url()} aria-current={path === '/' ? 'page' : undefined}>Нийтлэлүүд</a>
-          <a href={url('/about/')} aria-current={path.startsWith('/about') ? 'page' : undefined}>Миний тухай</a>
-        </nav>
-      </header>
-      <main>
-        <slot />
-      </main>
-      <footer class="site-foot column">
-        © {new Date().getFullYear()} {SITE.author} · <a href={url('/rss.xml')}>RSS</a>
-      </footer>
-    </div>
+    <header class="site-head wrap">
+      <a class="logo" href={url()}>
+        <span class="logo-mark" aria-hidden="true">
+          <i style="background:var(--violet)"></i><i style="background:var(--yellow)"></i>
+          <i style="background:var(--pink)"></i><i style="background:var(--green)"></i>
+        </span>
+        {SITE.title}
+      </a>
+      <nav aria-label="Үндсэн цэс">
+        <a href={url()} aria-current={path === '/' ? 'page' : undefined}>Нийтлэлүүд</a>
+        <a href={url('/about/')} aria-current={path.startsWith('/about') ? 'page' : undefined}>Миний тухай</a>
+      </nav>
+    </header>
+    <main>
+      <slot />
+    </main>
+    <footer class="site-foot wrap">
+      <span>© {new Date().getFullYear()} {SITE.author}</span>
+      <a href={url('/rss.xml')}>RSS</a>
+    </footer>
   </body>
 </html>

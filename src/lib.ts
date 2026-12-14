@@ -23,3 +23,14 @@ export function readingMinutes(body: string | undefined): number {
   const words = (body ?? '').trim().split(/\s+/).filter(Boolean).length;
   return Math.max(1, Math.round(words / 180));
 }
+
+// Нийтлэл бүр өнгөтэй: эхний сэдвээр нь (байхгүй бол нэрээр нь) тогтмол өнгө сонгоно.
+export function colorIndex(key: string): number {
+  let h = 0;
+  for (const ch of key) h = (h * 31 + ch.codePointAt(0)!) >>> 0;
+  return h % 6;
+}
+
+export function postColor(p: Post): string {
+  return `c${colorIndex(p.data.tags[0] ?? p.id)}`;
+}
